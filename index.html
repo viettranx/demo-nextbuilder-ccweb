@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Task Manager</title>
+    <style>
+        /* Reset và biến CSS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2a2a2a;
+            --bg-card: #333333;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --border: #404040;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Container chính */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 40px 0 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--accent), #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Form thêm task */
+        .task-form {
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Bộ lọc */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* Danh sách task */
+        .tasks-container {
+            min-height: 200px;
+        }
+
+        .task-card {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease;
+            transition: all 0.3s ease;
+        }
+
+        .task-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .task-card.completed {
+            border-left-color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        /* Custom checkbox */
+        .checkbox-wrapper {
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .task-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .task-actions {
+            flex-shrink: 0;
+        }
+
+        .btn-delete {
+            padding: 8px 12px;
+            background: transparent;
+            color: var(--danger);
+            border: 2px solid var(--danger);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 1.2rem;
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+
+        .task-removing {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        /* Task counter */
+        .task-counter {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .task-counter strong {
+            color: var(--accent);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .task-form {
+                padding: 20px;
+            }
+
+            .task-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .task-actions {
+                width: 100%;
+            }
+
+            .btn-delete {
+                width: 100%;
+            }
+
+            .filter-bar {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .subtitle {
+                font-size: 0.9rem;
+            }
+
+            .task-form {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>📝 Daily Task Manager</h1>
+            <p class="subtitle">Quản lý công việc hàng ngày của bạn</p>
+        </header>
+
+        <!-- Form thêm task -->
+        <div class="task-form">
+            <form id="taskForm">
+                <div class="form-group">
+                    <label for="taskTitle">Tiêu đề công việc *</label>
+                    <input
+                        type="text"
+                        id="taskTitle"
+                        placeholder="Nhập tiêu đề công việc..."
+                        required
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="taskDescription">Mô tả chi tiết</label>
+                    <textarea
+                        id="taskDescription"
+                        placeholder="Nhập mô tả chi tiết (không bắt buộc)..."
+                    ></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    ➕ Thêm công việc
+                </button>
+            </form>
+        </div>
+
+        <!-- Bộ lọc và thống kê -->
+        <div class="task-counter" id="taskCounter"></div>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all">Tất cả</button>
+            <button class="filter-btn" data-filter="active">Đang làm</button>
+            <button class="filter-btn" data-filter="completed">Hoàn thành</button>
+        </div>
+
+        <!-- Danh sách task -->
+        <div class="tasks-container" id="tasksContainer"></div>
+    </div>
+
+    <script>
+        // ============================================
+        // CLASS TASK MANAGER
+        // ============================================
+        class TaskManager {
+            constructor() {
+                this.tasks = this.loadTasks();
+                this.currentFilter = 'all';
+                this.init();
+            }
+
+            // Khởi tạo ứng dụng
+            init() {
+                this.renderTasks();
+                this.attachEventListeners();
+                this.updateCounter();
+            }
+
+            // Load tasks từ localStorage
+            loadTasks() {
+                const stored = localStorage.getItem('dailyTasks');
+                return stored ? JSON.parse(stored) : [];
+            }
+
+            // Lưu tasks vào localStorage
+            saveTasks() {
+                localStorage.setItem('dailyTasks', JSON.stringify(this.tasks));
+            }
+
+            // Thêm task mới
+            addTask(title, description) {
+                const task = {
+                    id: Date.now().toString(),
+                    title: title.trim(),
+                    description: description.trim(),
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.tasks.unshift(task); // Thêm vào đầu danh sách
+                this.saveTasks();
+                this.renderTasks();
+                this.updateCounter();
+            }
+
+            // Toggle trạng thái hoàn thành
+            toggleTask(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.completed = !task.completed;
+                    this.saveTasks();
+                    this.renderTasks();
+                    this.updateCounter();
+                }
+            }
+
+            // Xóa task
+            deleteTask(id) {
+                const taskElement = document.querySelector(`[data-task-id="${id}"]`);
+
+                // Animation trước khi xóa
+                taskElement.classList.add('task-removing');
+
+                setTimeout(() => {
+                    this.tasks = this.tasks.filter(t => t.id !== id);
+                    this.saveTasks();
+                    this.renderTasks();
+                    this.updateCounter();
+                }, 300);
+            }
+
+            // Lọc tasks theo trạng thái
+            getFilteredTasks() {
+                switch(this.currentFilter) {
+                    case 'active':
+                        return this.tasks.filter(t => !t.completed);
+                    case 'completed':
+                        return this.tasks.filter(t => t.completed);
+                    default:
+                        return this.tasks;
+                }
+            }
+
+            // Render danh sách tasks
+            renderTasks() {
+                const container = document.getElementById('tasksContainer');
+                const filteredTasks = this.getFilteredTasks();
+
+                if (filteredTasks.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📋</div>
+                            <div class="empty-state-text">
+                                ${this.currentFilter === 'all'
+                                    ? 'Chưa có công việc nào. Hãy thêm công việc mới!'
+                                    : this.currentFilter === 'active'
+                                    ? 'Không có công việc đang làm'
+                                    : 'Chưa có công việc nào hoàn thành'}
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = filteredTasks.map(task => `
+                    <div class="task-card ${task.completed ? 'completed' : ''}" data-task-id="${task.id}">
+                        <div class="task-header">
+                            <div class="checkbox-wrapper">
+                                <input
+                                    type="checkbox"
+                                    ${task.completed ? 'checked' : ''}
+                                    onchange="taskManager.toggleTask('${task.id}')"
+                                >
+                            </div>
+                            <div class="task-content">
+                                <div class="task-title">${this.escapeHtml(task.title)}</div>
+                                ${task.description ? `<div class="task-description">${this.escapeHtml(task.description)}</div>` : ''}
+                            </div>
+                            <div class="task-actions">
+                                <button
+                                    class="btn-delete"
+                                    onclick="taskManager.deleteTask('${task.id}')"
+                                    title="Xóa công việc"
+                                >
+                                    🗑️ Xóa
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Update bộ đếm tasks
+            updateCounter() {
+                const total = this.tasks.length;
+                const completed = this.tasks.filter(t => t.completed).length;
+                const active = total - completed;
+
+                const counter = document.getElementById('taskCounter');
+                counter.innerHTML = `
+                    <strong>${total}</strong> công việc
+                    (<strong>${active}</strong> đang làm,
+                    <strong>${completed}</strong> hoàn thành)
+                `;
+            }
+
+            // Escape HTML để tránh XSS
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // Gắn event listeners
+            attachEventListeners() {
+                // Form submit
+                const form = document.getElementById('taskForm');
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    const title = document.getElementById('taskTitle').value;
+                    const description = document.getElementById('taskDescription').value;
+
+                    if (title.trim()) {
+                        this.addTask(title, description);
+                        form.reset();
+
+                        // Focus lại vào input title
+                        document.getElementById('taskTitle').focus();
+                    }
+                });
+
+                // Filter buttons
+                const filterBtns = document.querySelectorAll('.filter-btn');
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        // Update active state
+                        filterBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+
+                        // Update filter và render lại
+                        this.currentFilter = btn.dataset.filter;
+                        this.renderTasks();
+                    });
+                });
+            }
+        }
+
+        // ============================================
+        // KHỞI ĐỘNG ỨNG DỤNG
+        // ============================================
+        const taskManager = new TaskManager();
+    </script>
+</body>
+</html>
