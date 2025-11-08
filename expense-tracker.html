@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker - Quản lý Thu Chi</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        income: '#10b981',
+                        expense: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Smooth transitions */
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Animation classes */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors duration-300">
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="text-3xl">💰</div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                            Expense Tracker
+                        </h1>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Quản lý thu chi cá nhân
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Dark Mode Toggle -->
+                <button
+                    id="themeToggle"
+                    class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                    aria-label="Toggle dark mode"
+                >
+                    <svg class="w-6 h-6 text-yellow-500 dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+                    </svg>
+                    <svg class="w-6 h-6 text-blue-400 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Total Income -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border-l-4 border-income slide-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Tổng Thu</p>
+                        <p id="totalIncome" class="text-3xl font-bold text-income">0 đ</p>
+                    </div>
+                    <div class="text-4xl">📈</div>
+                </div>
+            </div>
+
+            <!-- Total Expense -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border-l-4 border-expense slide-in" style="animation-delay: 0.1s">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Tổng Chi</p>
+                        <p id="totalExpense" class="text-3xl font-bold text-expense">0 đ</p>
+                    </div>
+                    <div class="text-4xl">📉</div>
+                </div>
+            </div>
+
+            <!-- Balance -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border-l-4 border-blue-500 slide-in" style="animation-delay: 0.2s">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Số Dư</p>
+                        <p id="balance" class="text-3xl font-bold text-blue-500">0 đ</p>
+                    </div>
+                    <div class="text-4xl">💵</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left Column: Form + Transaction List -->
+            <div class="lg:col-span-2 space-y-6">
+
+                <!-- Add Transaction Form -->
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+                        <span>➕</span>
+                        Thêm Giao Dịch
+                    </h2>
+
+                    <form id="transactionForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Type -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Loại *
+                                </label>
+                                <select
+                                    id="type"
+                                    required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                                    <option value="income">Thu nhập</option>
+                                    <option value="expense">Chi tiêu</option>
+                                </select>
+                            </div>
+
+                            <!-- Category -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Danh mục *
+                                </label>
+                                <select
+                                    id="category"
+                                    required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                                    <!-- Categories will be populated by JavaScript -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Amount -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Số tiền (VNĐ) *
+                                </label>
+                                <input
+                                    type="number"
+                                    id="amount"
+                                    min="0"
+                                    step="1000"
+                                    required
+                                    placeholder="0"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                            </div>
+
+                            <!-- Date -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Ngày *
+                                </label>
+                                <input
+                                    type="date"
+                                    id="date"
+                                    required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Mô tả
+                            </label>
+                            <input
+                                type="text"
+                                id="description"
+                                placeholder="Nhập mô tả (không bắt buộc)"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            >
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg"
+                        >
+                            Thêm Giao Dịch
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Transaction List -->
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <span>📋</span>
+                            Lịch Sử Giao Dịch
+                        </h2>
+
+                        <!-- Filters -->
+                        <div class="flex gap-2 flex-wrap">
+                            <select
+                                id="filterType"
+                                class="px-3 py-1 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            >
+                                <option value="all">Tất cả</option>
+                                <option value="income">Thu nhập</option>
+                                <option value="expense">Chi tiêu</option>
+                            </select>
+
+                            <select
+                                id="filterCategory"
+                                class="px-3 py-1 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            >
+                                <option value="all">Tất cả danh mục</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="transactionList" class="space-y-3 max-h-96 overflow-y-auto">
+                        <!-- Transactions will be populated by JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Charts -->
+            <div class="space-y-6">
+
+                <!-- Category Chart -->
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span>📊</span>
+                        Chi Tiêu Theo Danh Mục
+                    </h2>
+                    <div class="relative h-64">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Trend Chart -->
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span>📈</span>
+                        Xu Hướng Thu Chi
+                    </h2>
+                    <div class="relative h-64">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top Categories -->
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span>🏆</span>
+                        Top Chi Tiêu
+                    </h2>
+                    <div id="topCategories" class="space-y-3">
+                        <!-- Top categories will be populated by JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        // ========================================
+        // CONSTANTS & CONFIGURATION
+        // ========================================
+
+        const CATEGORIES = {
+            income: [
+                { value: 'salary', label: 'Lương', icon: '💼' },
+                { value: 'business', label: 'Kinh doanh', icon: '🏢' },
+                { value: 'investment', label: 'Đầu tư', icon: '📈' },
+                { value: 'gift', label: 'Quà tặng', icon: '🎁' },
+                { value: 'other_income', label: 'Khác', icon: '💵' }
+            ],
+            expense: [
+                { value: 'food', label: 'Ăn uống', icon: '🍔' },
+                { value: 'transport', label: 'Di chuyển', icon: '🚗' },
+                { value: 'shopping', label: 'Mua sắm', icon: '🛍️' },
+                { value: 'entertainment', label: 'Giải trí', icon: '🎮' },
+                { value: 'bills', label: 'Hóa đơn', icon: '📝' },
+                { value: 'healthcare', label: 'Y tế', icon: '⚕️' },
+                { value: 'education', label: 'Giáo dục', icon: '📚' },
+                { value: 'other_expense', label: 'Khác', icon: '💸' }
+            ]
+        };
+
+        const CHART_COLORS = [
+            '#ef4444', '#f59e0b', '#10b981', '#3b82f6',
+            '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'
+        ];
+
+        // ========================================
+        // APP STATE
+        // ========================================
+
+        class ExpenseTracker {
+            constructor() {
+                this.transactions = this.loadTransactions();
+                this.charts = {};
+                this.init();
+            }
+
+            // Initialize app
+            init() {
+                this.initTheme();
+                this.setupEventListeners();
+                this.populateCategories();
+                this.setDefaultDate();
+                this.render();
+                this.initCharts();
+            }
+
+            // Theme management
+            initTheme() {
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                if (savedTheme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+
+            toggleTheme() {
+                document.documentElement.classList.toggle('dark');
+                const isDark = document.documentElement.classList.contains('dark');
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                this.updateCharts();
+            }
+
+            // Data management
+            loadTransactions() {
+                const data = localStorage.getItem('transactions');
+                return data ? JSON.parse(data) : [];
+            }
+
+            saveTransactions() {
+                localStorage.setItem('transactions', JSON.stringify(this.transactions));
+            }
+
+            addTransaction(transaction) {
+                this.transactions.unshift({
+                    id: Date.now().toString(),
+                    ...transaction,
+                    createdAt: new Date().toISOString()
+                });
+                this.saveTransactions();
+                this.render();
+                this.updateCharts();
+            }
+
+            deleteTransaction(id) {
+                this.transactions = this.transactions.filter(t => t.id !== id);
+                this.saveTransactions();
+                this.render();
+                this.updateCharts();
+            }
+
+            // Calculations
+            getTotalIncome() {
+                return this.transactions
+                    .filter(t => t.type === 'income')
+                    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            }
+
+            getTotalExpense() {
+                return this.transactions
+                    .filter(t => t.type === 'expense')
+                    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            }
+
+            getBalance() {
+                return this.getTotalIncome() - this.getTotalExpense();
+            }
+
+            getExpensesByCategory() {
+                const expenses = this.transactions.filter(t => t.type === 'expense');
+                const byCategory = {};
+
+                expenses.forEach(t => {
+                    if (!byCategory[t.category]) {
+                        byCategory[t.category] = 0;
+                    }
+                    byCategory[t.category] += parseFloat(t.amount);
+                });
+
+                return byCategory;
+            }
+
+            getMonthlyData() {
+                const last6Months = [];
+                const now = new Date();
+
+                for (let i = 5; i >= 0; i--) {
+                    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const month = date.toLocaleDateString('vi-VN', { month: 'short', year: 'numeric' });
+
+                    const monthTransactions = this.transactions.filter(t => {
+                        const tDate = new Date(t.date);
+                        return tDate.getMonth() === date.getMonth() &&
+                               tDate.getFullYear() === date.getFullYear();
+                    });
+
+                    const income = monthTransactions
+                        .filter(t => t.type === 'income')
+                        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+                    const expense = monthTransactions
+                        .filter(t => t.type === 'expense')
+                        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+                    last6Months.push({ month, income, expense });
+                }
+
+                return last6Months;
+            }
+
+            // UI Rendering
+            render() {
+                this.renderSummary();
+                this.renderTransactions();
+                this.renderTopCategories();
+            }
+
+            renderSummary() {
+                const totalIncome = this.getTotalIncome();
+                const totalExpense = this.getTotalExpense();
+                const balance = this.getBalance();
+
+                document.getElementById('totalIncome').textContent = this.formatCurrency(totalIncome);
+                document.getElementById('totalExpense').textContent = this.formatCurrency(totalExpense);
+                document.getElementById('balance').textContent = this.formatCurrency(balance);
+
+                // Update balance color
+                const balanceEl = document.getElementById('balance');
+                balanceEl.classList.remove('text-income', 'text-expense', 'text-blue-500');
+                if (balance > 0) balanceEl.classList.add('text-income');
+                else if (balance < 0) balanceEl.classList.add('text-expense');
+                else balanceEl.classList.add('text-blue-500');
+            }
+
+            renderTransactions() {
+                const filterType = document.getElementById('filterType').value;
+                const filterCategory = document.getElementById('filterCategory').value;
+
+                let filtered = this.transactions;
+
+                if (filterType !== 'all') {
+                    filtered = filtered.filter(t => t.type === filterType);
+                }
+
+                if (filterCategory !== 'all') {
+                    filtered = filtered.filter(t => t.category === filterCategory);
+                }
+
+                const container = document.getElementById('transactionList');
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                            <div class="text-4xl mb-2">📭</div>
+                            <p>Chưa có giao dịch nào</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = filtered.map(t => {
+                    const category = this.getCategoryInfo(t.type, t.category);
+                    const isIncome = t.type === 'income';
+
+                    return `
+                        <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-md transition-shadow">
+                            <div class="flex items-center gap-3 flex-1">
+                                <div class="text-2xl">${category.icon}</div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-semibold text-gray-900 dark:text-white">
+                                        ${category.label}
+                                    </div>
+                                    ${t.description ? `
+                                        <div class="text-sm text-gray-600 dark:text-gray-400 truncate">
+                                            ${this.escapeHtml(t.description)}
+                                        </div>
+                                    ` : ''}
+                                    <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                                        ${new Date(t.date).toLocaleDateString('vi-VN')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-right">
+                                    <div class="font-bold ${isIncome ? 'text-income' : 'text-expense'}">
+                                        ${isIncome ? '+' : '-'}${this.formatCurrency(t.amount)}
+                                    </div>
+                                </div>
+                                <button
+                                    onclick="app.deleteTransaction('${t.id}')"
+                                    class="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
+                                    title="Xóa"
+                                >
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderTopCategories() {
+                const expenses = this.getExpensesByCategory();
+                const sorted = Object.entries(expenses)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+
+                const container = document.getElementById('topCategories');
+
+                if (sorted.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-4 text-gray-500 dark:text-gray-400 text-sm">
+                            Chưa có dữ liệu
+                        </div>
+                    `;
+                    return;
+                }
+
+                const total = sorted.reduce((sum, [_, amount]) => sum + amount, 0);
+
+                container.innerHTML = sorted.map(([category, amount]) => {
+                    const categoryInfo = this.getCategoryInfo('expense', category);
+                    const percentage = (amount / total * 100).toFixed(1);
+
+                    return `
+                        <div>
+                            <div class="flex items-center justify-between text-sm mb-1">
+                                <span class="text-gray-700 dark:text-gray-300">
+                                    ${categoryInfo.icon} ${categoryInfo.label}
+                                </span>
+                                <span class="font-semibold text-gray-900 dark:text-white">
+                                    ${this.formatCurrency(amount)}
+                                </span>
+                            </div>
+                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div
+                                    class="bg-expense h-2 rounded-full transition-all duration-500"
+                                    style="width: ${percentage}%"
+                                ></div>
+                            </div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                ${percentage}%
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Charts
+            initCharts() {
+                this.initCategoryChart();
+                this.initTrendChart();
+            }
+
+            initCategoryChart() {
+                const ctx = document.getElementById('categoryChart');
+                const expenses = this.getExpensesByCategory();
+
+                const data = Object.entries(expenses).map(([category, amount]) => ({
+                    category,
+                    amount
+                }));
+
+                const isDark = document.documentElement.classList.contains('dark');
+                const textColor = isDark ? '#e5e7eb' : '#374151';
+
+                this.charts.category = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(d => this.getCategoryInfo('expense', d.category).label),
+                        datasets: [{
+                            data: data.map(d => d.amount),
+                            backgroundColor: CHART_COLORS,
+                            borderWidth: 2,
+                            borderColor: isDark ? '#1f2937' : '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: textColor,
+                                    padding: 15,
+                                    font: { size: 11 }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const label = context.label || '';
+                                        const value = this.formatCurrency(context.parsed);
+                                        return `${label}: ${value}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initTrendChart() {
+                const ctx = document.getElementById('trendChart');
+                const monthlyData = this.getMonthlyData();
+
+                const isDark = document.documentElement.classList.contains('dark');
+                const textColor = isDark ? '#e5e7eb' : '#374151';
+                const gridColor = isDark ? '#374151' : '#e5e7eb';
+
+                this.charts.trend = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: monthlyData.map(d => d.month),
+                        datasets: [
+                            {
+                                label: 'Thu nhập',
+                                data: monthlyData.map(d => d.income),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: 'Chi tiêu',
+                                data: monthlyData.map(d => d.expense),
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: textColor,
+                                    padding: 15,
+                                    usePointStyle: true
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const label = context.dataset.label || '';
+                                        const value = this.formatCurrency(context.parsed.y);
+                                        return `${label}: ${value}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: textColor,
+                                    callback: (value) => this.formatCurrencyShort(value)
+                                },
+                                grid: { color: gridColor }
+                            },
+                            x: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateCharts() {
+                // Destroy old charts
+                Object.values(this.charts).forEach(chart => chart.destroy());
+
+                // Recreate charts
+                this.initCharts();
+            }
+
+            // Utilities
+            formatCurrency(amount) {
+                return new Intl.NumberFormat('vi-VN', {
+                    style: 'currency',
+                    currency: 'VND'
+                }).format(amount);
+            }
+
+            formatCurrencyShort(amount) {
+                if (amount >= 1000000) {
+                    return (amount / 1000000).toFixed(1) + 'M';
+                }
+                if (amount >= 1000) {
+                    return (amount / 1000).toFixed(0) + 'K';
+                }
+                return amount.toString();
+            }
+
+            getCategoryInfo(type, categoryValue) {
+                const category = CATEGORIES[type].find(c => c.value === categoryValue);
+                return category || { value: categoryValue, label: categoryValue, icon: '❓' };
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            populateCategories() {
+                const typeSelect = document.getElementById('type');
+                const categorySelect = document.getElementById('category');
+
+                const updateCategories = () => {
+                    const type = typeSelect.value;
+                    categorySelect.innerHTML = CATEGORIES[type]
+                        .map(cat => `<option value="${cat.value}">${cat.icon} ${cat.label}</option>`)
+                        .join('');
+                };
+
+                typeSelect.addEventListener('change', updateCategories);
+                updateCategories();
+
+                // Populate filter category dropdown
+                const filterCategory = document.getElementById('filterCategory');
+                const allCategories = [...CATEGORIES.income, ...CATEGORIES.expense];
+                filterCategory.innerHTML = '<option value="all">Tất cả danh mục</option>' +
+                    allCategories.map(cat => `<option value="${cat.value}">${cat.icon} ${cat.label}</option>`).join('');
+            }
+
+            setDefaultDate() {
+                document.getElementById('date').valueAsDate = new Date();
+            }
+
+            setupEventListeners() {
+                // Theme toggle
+                document.getElementById('themeToggle').addEventListener('click', () => {
+                    this.toggleTheme();
+                });
+
+                // Form submit
+                document.getElementById('transactionForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    const transaction = {
+                        type: document.getElementById('type').value,
+                        category: document.getElementById('category').value,
+                        amount: parseFloat(document.getElementById('amount').value),
+                        date: document.getElementById('date').value,
+                        description: document.getElementById('description').value.trim()
+                    };
+
+                    this.addTransaction(transaction);
+
+                    // Reset form
+                    e.target.reset();
+                    this.setDefaultDate();
+                    this.populateCategories();
+
+                    // Show success feedback
+                    const btn = e.target.querySelector('button[type="submit"]');
+                    const originalText = btn.textContent;
+                    btn.textContent = '✓ Đã thêm!';
+                    btn.classList.add('bg-green-500');
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.classList.remove('bg-green-500');
+                    }, 1500);
+                });
+
+                // Filters
+                document.getElementById('filterType').addEventListener('change', () => {
+                    this.renderTransactions();
+                });
+
+                document.getElementById('filterCategory').addEventListener('change', () => {
+                    this.renderTransactions();
+                });
+            }
+        }
+
+        // ========================================
+        // INITIALIZE APP
+        // ========================================
+
+        const app = new ExpenseTracker();
+    </script>
+
+</body>
+</html>
